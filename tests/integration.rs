@@ -6,6 +6,7 @@ use std::fs;
 use std::os::unix::fs::MetadataExt;
 use std::path::Path;
 use std::process::Command;
+use std::time::{Duration, SystemTime};
 
 fn rsdedup_bin() -> Command {
     Command::new(env!("CARGO_BIN_EXE_rsdedup"))
@@ -21,6 +22,14 @@ fn write_file(dir: &Path, name: &str, content: &str) {
         fs::create_dir_all(parent).unwrap();
     }
     fs::write(&path, content).unwrap();
+}
+
+/// Move a file's mtime far into the past (unix time `1_000_000`), so that it
+/// is unambiguously older than anything the test writes afterwards.
+fn set_old_mtime(path: &Path) {
+    let old_time = SystemTime::UNIX_EPOCH + Duration::from_secs(1_000_000);
+    let file = fs::File::options().write(true).open(path).unwrap();
+    file.set_modified(old_time).unwrap();
 }
 
 #[test]
@@ -440,8 +449,7 @@ fn delete_keep_newest() {
     write_file(dir.path(), "old.txt", "keep strategy test");
     // Set old.txt to an older mtime
     let old_path = dir.path().join("old.txt");
-    let old_time = filetime::FileTime::from_unix_time(1_000_000, 0);
-    filetime::set_file_mtime(&old_path, old_time).unwrap();
+    set_old_mtime(&old_path);
 
     write_file(dir.path(), "new.txt", "keep strategy test");
     // new.txt has a more recent mtime by default
@@ -469,8 +477,7 @@ fn delete_keep_oldest() {
     write_file(dir.path(), "old.txt", "keep oldest test");
     // old.txt gets the current mtime, so set it to something old
     let old_path = dir.path().join("old.txt");
-    let old_time = filetime::FileTime::from_unix_time(1_000_000, 0);
-    filetime::set_file_mtime(&old_path, old_time).unwrap();
+    set_old_mtime(&old_path);
 
     write_file(dir.path(), "new.txt", "keep oldest test");
 
