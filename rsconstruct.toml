@@ -31,6 +31,12 @@ src_dirs = ["docs/src"]
 src_files = ["README.md"]
 src_exclude_paths = ["docs/src/SUMMARY.md"]
 
+# spell-check the Markdown that rumdl lints (accepted words: .zspell-words)
+[processor.checker.zspell]
+src_dirs = ["docs/src"]
+src_files = ["README.md"]
+src_exclude_paths = ["docs/src/SUMMARY.md"]
+
 # ─── rust ────────────────────────────────────────────────────────────────────
 
 # `cargo build`. CI builds the dev profile only; release binaries come from
